@@ -6,13 +6,17 @@
   "homepage": "https://janeirohurley.github.io/portofolio/",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node site/scripts/prerender.mjs",
+    "dev:ancien": "vite --config vite.ancien.config.ts",
+    "build:ancien": "tsc -b && vite build --config vite.ancien.config.ts --outDir dist-ancien",
     "lint": "eslint .",
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource/homemade-apple": "^5.3.1",
     "@tailwindcss/vite": "^4.1.18",
     "framer-motion": "^12.34.0",
     "html2canvas": "^1.4.1",

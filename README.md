@@ -1,3 +1,13 @@
+# Portfolio de Janeiro Hurley
+
+Le nouveau site est dans `site/` : React, TypeScript, WebGL et CSS écrits à la main.
+
+- `npm run dev` lance le nouveau site, `npm run build` le construit dans `dist/`, `npm run deploy` le met en ligne.
+- Les textes, les projets, le parcours et le message WhatsApp se changent dans `site/src/content.ts`.
+- L'ancien site reste dans `src/` : `npm run dev:ancien`.
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
