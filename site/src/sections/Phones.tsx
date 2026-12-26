@@ -4,12 +4,12 @@ import { useCarousel } from '../hooks';
 
 export default function Phones() {
   const track = useRef<HTMLUListElement>(null);
-  const { active, go } = useCarousel(track, 1);
+  const { active, go, step } = useCarousel(track, 1);
   const keys = (e: KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
+    const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!by) return;
     e.preventDefault();
-    go(Math.min(screens.length - 1, Math.max(0, active + step)));
+    step(by);
   };
   return (
     <div className="phones">
@@ -21,9 +21,9 @@ export default function Phones() {
         ))}
       </ul>
       <div className="phones-note">
-        <button type="button" aria-label="Écran précédent" disabled={active === 0} onClick={() => go(active - 1)}><Arrow /></button>
+        <button type="button" aria-label="Écran précédent" disabled={active === 0} onClick={() => step(-1)}><Arrow /></button>
         <p aria-live="polite"><b>{screens[active].title}</b> {screens[active].text}</p>
-        <button type="button" aria-label="Écran suivant" disabled={active === screens.length - 1} onClick={() => go(active + 1)}><Arrow right /></button>
+        <button type="button" aria-label="Écran suivant" disabled={active === screens.length - 1} onClick={() => step(1)}><Arrow right /></button>
       </div>
     </div>
   );

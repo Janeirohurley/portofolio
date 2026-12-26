@@ -7,7 +7,7 @@ const TURN = 9; // secondes pour un tour complet
 export default function Draw() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [count, setCount] = useState(60);
-  const state = useRef({ circles: circlesOf(INITIALS), count: 60, start: 0, stroke: null as Point[] | null });
+  const state = useRef({ circles: circlesOf(INITIALS), count: 60, start: 0, stroke: null as Point[] | null, finger: -1 });
   useEffect(() => { state.current.count = count; }, [count]);
 
   useEffect(() => {
@@ -49,16 +49,26 @@ export default function Draw() {
     const b = canvas.current!.getBoundingClientRect(), k = Math.min(b.width / 2.6, b.height / 2.1);
     return [(e.clientX - b.left - b.width / 2) / k, (e.clientY - b.top - b.height / 2) / k];
   };
-  const finish = () => {
+  // Un seul doigt dessine à la fois : les autres sont ignorés jusqu'à la fin du trait
+  const start = (e: PointerEvent) => {
     const s = state.current;
+    if (s.stroke) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    s.finger = e.pointerId;
+    s.stroke = [at(e)];
+  };
+  const finish = (e: PointerEvent) => {
+    const s = state.current;
+    if (e.pointerId !== s.finger) return;
     if (s.stroke && s.stroke.length > 8) { s.circles = circlesOf(s.stroke); s.start = 0; }
     s.stroke = null;
+    s.finger = -1;
   };
   return (
     <div className="draw">
       <canvas ref={canvas} role="img" aria-label="Des cercles qui tournent et dessinent les initiales J et H, ou votre propre dessin"
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); state.current.stroke = [at(e)]; }}
-        onPointerMove={(e) => state.current.stroke?.push(at(e))} onPointerUp={finish} onPointerCancel={finish} />
+        onPointerDown={start}
+        onPointerMove={(e) => { if (e.pointerId === state.current.finger) state.current.stroke?.push(at(e)); }} onPointerUp={finish} onPointerCancel={finish} />
       <div className="draw-tools">
         <label htmlFor="cercles">{count} {count > 1 ? 'cercles' : 'cercle'}</label>
         <input id="cercles" type="range" min="1" max="120" value={count} onChange={(e) => setCount(Number(e.target.value))} />

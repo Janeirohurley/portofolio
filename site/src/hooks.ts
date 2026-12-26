@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -21,6 +21,9 @@ export function runWhileVisible(el: Element, frame: (ms: number) => void): () =>
 /** Index de l'élément le plus proche du centre d'un défileur horizontal, avec l'angle de chaque carte. */
 export function useCarousel(ref: RefObject<HTMLElement | null>, start: number) {
   const [active, setActive] = useState(start);
+  // L'écran visé pendant un défilement : des appuis rapides s'ajoutent au lieu de viser deux fois le même
+  const goal = useRef<number | null>(null), settle = useRef(0);
+  const rest = () => { clearTimeout(settle.current); settle.current = window.setTimeout(() => { goal.current = null; }, 180); };
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
@@ -37,17 +40,23 @@ export function useCarousel(ref: RefObject<HTMLElement | null>, start: number) {
       setActive(best);
     };
     const queue = () => { cancelAnimationFrame(id); id = requestAnimationFrame(place); };
+    const scrolled = () => { rest(); queue(); }, held = () => { goal.current = null; };
     const ro = new ResizeObserver(queue);
     const first = items[start];
     box.scrollLeft = first.offsetLeft + first.offsetWidth / 2 - box.clientWidth / 2;
     place();
     ro.observe(box);
-    box.addEventListener('scroll', queue, { passive: true });
-    return () => { cancelAnimationFrame(id); ro.disconnect(); box.removeEventListener('scroll', queue); };
+    box.addEventListener('scroll', scrolled, { passive: true });
+    box.addEventListener('pointerdown', held);
+    return () => { cancelAnimationFrame(id); ro.disconnect(); clearTimeout(settle.current); box.removeEventListener('scroll', scrolled); box.removeEventListener('pointerdown', held); };
   }, [ref, start]);
   const go = (i: number) => {
     const box = ref.current, el = box?.children[i] as HTMLElement | undefined;
-    if (box && el) box.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - box.clientWidth / 2, behavior: calm() ? 'auto' : 'smooth' });
+    if (!box || !el) return;
+    goal.current = i;
+    rest();
+    box.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - box.clientWidth / 2, behavior: calm() ? 'auto' : 'smooth' });
   };
-  return { active, go };
+  const step = (by: number) => go(Math.min((ref.current?.children.length ?? 1) - 1, Math.max(0, (goal.current ?? active) + by)));
+  return { active, go, step };
 }
